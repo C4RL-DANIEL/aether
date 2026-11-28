@@ -1,6 +1,1 @@
-build/
-*.apk
-*.aab
-.local.properties
-gradle/
-captures/
+some test content
