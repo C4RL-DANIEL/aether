@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
-  <cache-path name="cache" path="."/>
-  <files-path name="files" path="."/>
+    <!-- Camera captures only. Nothing else in the app's storage is shared. -->
+    <cache-path name="shots" path="shots/" />
 </paths>

@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Aether — approve a device</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #e8f0e4;
+        --dim: #8a9a86;
+        --line: rgba(255, 255, 255, 0.1);
+        --lime: #7bd65a;
+        --danger: #ff6b6b;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: radial-gradient(1200px 600px at 50% -10%, #12200f 0%, #070a08 60%, #050706 100%);
+        color: var(--ink);
+        font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      }
+      main {
+        width: 100%;
+        max-width: 420px;
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        padding: 26px;
+        background: rgba(10, 14, 11, 0.9);
+      }
+      h1 { margin: 0 0 6px; font-size: 21px; letter-spacing: -0.01em; }
+      p.lead { margin: 0 0 20px; color: var(--dim); font-size: 13px; }
+      label { display: block; margin: 14px 0 6px; font-size: 12px; color: var(--dim); }
+      input {
+        width: 100%;
+        padding: 11px 13px;
+        border-radius: 12px;
+        border: 1px solid var(--line);
+        background: #0b0f0c;
+        color: var(--ink);
+        font: inherit;
+      }
+      input#userCode {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+      input:focus { outline: 2px solid var(--lime); outline-offset: 1px; }
+      button {
+        width: 100%;
+        margin-top: 20px;
+        padding: 12px;
+        border-radius: 12px;
+        border: 0;
+        background: var(--lime);
+        color: #08120a;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      button:disabled { opacity: 0.55; cursor: default; }
+      select {
+        width: 100%;
+        padding: 11px 13px;
+        border-radius: 12px;
+        border: 1px solid var(--line);
+        background: #0b0f0c;
+        color: var(--ink);
+        font: inherit;
+      }
+      .key-box {
+        margin-top: 12px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: #0b0f0c;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11px;
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+      }
+      .note { margin-top: 14px; font-size: 12px; color: var(--dim); }
+      .error { color: var(--danger); font-size: 13px; margin-top: 12px; }
+      .ok { color: var(--lime); font-size: 13px; margin-top: 12px; }
+      .hidden { display: none; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Approve this device</h1>
+      <p class="lead">
+        Your installer asked for access. Confirm the code it printed, then sign in with your account key.
+      </p>
+
+      <form id="form">
+        <label for="userCode">Code from the terminal</label>
+        <input id="userCode" name="userCode" type="text" inputmode="latin"
+               autocomplete="off" spellcheck="false" maxlength="12" required placeholder="A1B2C3" />
+
+        <label for="key">Account key</label>
+        <input id="key" name="key" type="password" autocomplete="off" required placeholder="aetha_…" />
+
+        <label for="target">Connect this machine to</label>
+        <select id="target">
+          <option value="">A new workspace</option>
+        </select>
+
+        <div id="name-row">
+          <label for="name">Name for the new workspace</label>
+          <input id="name" name="name" type="text" maxlength="60" placeholder="Self-hosted" />
+        </div>
+
+        <button id="submit" type="submit">Approve</button>
+      </form>
+
+      <div id="error" class="error hidden"></div>
+      <div id="done" class="ok hidden"></div>
+
+      <p class="note">
+        Your account key is sent once, over HTTPS, to mint a workspace key for this machine.
+        It is never stored on the device. Choosing a workspace you already have replaces its key,
+        so machines using the old one have to pair again.
+      </p>
+    </main>
+
+    <script>
+      const form = document.getElementById('form');
+      const submit = document.getElementById('submit');
+      const errorBox = document.getElementById('error');
+      const done = document.getElementById('done');
+      const userCode = document.getElementById('userCode');
+      const keyInput = document.getElementById('key');
+      const nameInput = document.getElementById('name');
+      const target = document.getElementById('target');
+      const nameRow = document.getElementById('name-row');
+
+      const fromQuery = new URLSearchParams(location.search).get('code');
+      if (fromQuery) userCode.value = fromQuery.toUpperCase();
+
+      // The panel on this origin usually already knows the account, so the key
+      // does not have to be typed again here.
+      const remembered = localStorage.getItem('aether.account');
+      if (remembered) keyInput.value = remembered;
+
+      const escapeHtml = (value) =>
+        String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+      function fail(message) {
+        errorBox.textContent = message;
+        errorBox.classList.remove('hidden');
+      }
+
+      let loadedFor = '';
+      async function loadWorkspaces() {
+        const key = keyInput.value.trim();
+        if (!key || key === loadedFor) return;
+        loadedFor = key;
+        try {
+          const response = await fetch('/api/accounts/me', { headers: { 'x-aether-account': key } });
+          if (!response.ok) return;
+          const me = await response.json();
+          target.innerHTML = '<option value="">A new workspace</option>';
+          for (const workspace of me.workspaces || []) {
+            const option = document.createElement('option');
+            option.value = workspace.sandbox ? '__sandbox' : workspace.id;
+            option.textContent = workspace.sandbox
+              ? `${workspace.name} — sandbox, emptied on pair`
+              : `${workspace.name} — ${workspace.devices} machine(s), replaces its key`;
+            target.appendChild(option);
+          }
+          nameRow.classList.toggle('hidden', target.value !== '');
+        } catch {
+          // Offline or a bad key: the server will say so on submit.
+        }
+      }
+
+      keyInput.addEventListener('change', loadWorkspaces);
+      keyInput.addEventListener('blur', loadWorkspaces);
+      if (remembered) loadWorkspaces();
+
+      target.addEventListener('change', () => {
+        nameRow.classList.toggle('hidden', target.value !== '');
+      });
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        errorBox.classList.add('hidden');
+        submit.disabled = true;
+        submit.textContent = 'Approving…';
+
+        const chosen = target.value;
+        const payload = { userCode: userCode.value.trim().toUpperCase() };
+        if (chosen === '__sandbox') payload.sandbox = true;
+        else if (chosen) payload.workspaceId = chosen;
+        else payload.name = nameInput.value.trim();
+
+        try {
+          const response = await fetch('/api/device/approve', {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json',
+              'x-aether-account': keyInput.value.trim(),
+            },
+            body: JSON.stringify(payload),
+          });
+
+          const body = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(body.error || `Could not approve (${response.status}).`);
+
+          const command = `AETHER_URL=${location.origin} AETHER_WORKSPACE_KEY=${body.apiKey} bash -c "$(curl -fsSL ${location.origin}/install.sh)"`;
+          form.classList.add('hidden');
+          done.classList.remove('hidden');
+          done.innerHTML =
+            `Approved for <strong>${escapeHtml(body.workspace.name)}</strong>.` +
+            ' The installer in the terminal is finishing on its own; this command pairs another machine too:' +
+            `<div class="key-box"><code>${escapeHtml(command)}</code></div>`;
+        } catch (error) {
+          fail(error.message || 'Could not approve this device.');
+          submit.disabled = false;
+          submit.textContent = 'Approve';
+        }
+      });
+    </script>
+  </body>
+</html>

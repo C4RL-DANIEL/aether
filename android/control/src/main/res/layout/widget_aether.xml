@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@drawable/widget_surface"
+    android:padding="10dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal"
+        android:baselineAligned="false">
+
+        <LinearLayout
+            android:id="@+id/widget_slot_1"
+            style="@style/WidgetAetherButton">
+
+            <ImageView
+                android:id="@+id/widget_icon_1"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@drawable/ic_widget_play"
+                android:tint="#F5F1E8"
+                android:contentDescription="Widget action one" />
+
+            <TextView
+                android:id="@+id/widget_label_1"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Play"
+                android:textSize="10sp"
+                android:textColor="#A8A296" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/widget_slot_2"
+            style="@style/WidgetAetherButton">
+
+            <ImageView
+                android:id="@+id/widget_icon_2"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@drawable/ic_widget_mute"
+                android:tint="#F5F1E8"
+                android:contentDescription="Widget action two" />
+
+            <TextView
+                android:id="@+id/widget_label_2"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Mute"
+                android:textSize="10sp"
+                android:textColor="#A8A296" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/widget_slot_3"
+            style="@style/WidgetAetherButton">
+
+            <ImageView
+                android:id="@+id/widget_icon_3"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@drawable/ic_widget_lock"
+                android:tint="#F5F1E8"
+                android:contentDescription="Widget action three" />
+
+            <TextView
+                android:id="@+id/widget_label_3"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Lock"
+                android:textSize="10sp"
+                android:textColor="#A8A296" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/widget_slot_4"
+            style="@style/WidgetAetherButton">
+
+            <ImageView
+                android:id="@+id/widget_icon_4"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@drawable/ic_widget_sleep"
+                android:tint="#6E695F"
+                android:contentDescription="Widget action four" />
+
+            <TextView
+                android:id="@+id/widget_label_4"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Sleep"
+                android:textSize="10sp"
+                android:textColor="#6E695F" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/widget_state"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="paired"
+        android:textSize="9sp"
+        android:textColor="#6E695F" />
+</LinearLayout>

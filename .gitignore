@@ -1,2 +1,31 @@
-#!/usr/bin/env(s)
-# This is a test file.
+# ---------------------------------------------------------------- secrets
+# The admin token for the deployment. Never commit it; it is set as a Worker
+# secret, and this file only ever exists transiently while doing that.
+.admin-token
+.env
+.env.*
+!.env.example
+.dev.vars
+
+# ------------------------------------------------------------- runtime state
+# Written by running services, not by people.
+*.log
+examples/notes-app/notes.json
+.aether/
+.wrangler/
+
+# --------------------------------------------------------------- dependencies
+node_modules/
+
+# -------------------------------------------------------------- build output
+.gradle/
+android/.gradle/
+android/build/
+android/*/build/
+android/local.properties
+
+# ------------------------------------------------------------------ editors
+.idea/
+.vscode/
+*.iml
+.DS_Store

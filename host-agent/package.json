@@ -1,0 +1,13 @@
+{
+  "name": "aether-host-agent",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Zero-dependency host agent that lets the Aether Control Android app read and control this machine over the LAN.",
+  "main": "agent.js",
+  "scripts": {
+    "start": "node agent.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

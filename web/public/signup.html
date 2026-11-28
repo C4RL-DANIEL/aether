@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Aether — private signup</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #e8f0e4;
+        --dim: #8a9a86;
+        --line: rgba(255, 255, 255, 0.1);
+        --lime: #7bd65a;
+        --danger: #ff6b6b;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: radial-gradient(1200px 600px at 50% -10%, #12200f 0%, #070a08 60%, #050706 100%);
+        color: var(--ink);
+        font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      }
+      main {
+        width: 100%;
+        max-width: 420px;
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        padding: 26px;
+        background: rgba(10, 14, 11, 0.9);
+      }
+      h1 { margin: 0 0 6px; font-size: 21px; letter-spacing: -0.01em; }
+      p.lead { margin: 0 0 20px; color: var(--dim); font-size: 13px; }
+      label { display: block; margin: 14px 0 6px; font-size: 12px; color: var(--dim); }
+      input {
+        width: 100%;
+        padding: 11px 13px;
+        border-radius: 12px;
+        border: 1px solid var(--line);
+        background: #0b0f0c;
+        color: var(--ink);
+        font: inherit;
+      }
+      input:focus { outline: 2px solid var(--lime); outline-offset: 1px; }
+      button {
+        width: 100%;
+        margin-top: 20px;
+        padding: 12px;
+        border-radius: 12px;
+        border: 0;
+        background: var(--lime);
+        color: #08120a;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      button:disabled { opacity: 0.55; cursor: default; }
+      .note { margin-top: 14px; font-size: 12px; color: var(--dim); }
+      .error { color: var(--danger); font-size: 13px; margin-top: 12px; }
+      .key {
+        margin-top: 14px;
+        padding: 12px;
+        border-radius: 12px;
+        border: 1px solid rgba(123, 214, 90, 0.4);
+        background: #0d160c;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12.5px;
+        word-break: break-all;
+      }
+      .hidden { display: none; }
+      .warn { color: #ffd166; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Create an Aether account</h1>
+      <p class="lead">
+        This page is private: it only works with the signup code the deployment owner gives out.
+      </p>
+
+      <form id="form">
+        <label for="code">Signup code</label>
+        <input id="code" name="code" type="password" autocomplete="off" required placeholder="from the owner" />
+
+        <label for="name">Account name</label>
+        <input id="name" name="name" type="text" maxlength="60" placeholder="Personal" />
+
+        <button id="submit" type="submit">Create account</button>
+      </form>
+
+      <div id="error" class="error hidden"></div>
+
+      <div id="done" class="hidden">
+        <p class="lead" style="margin-bottom: 0">Account created. Copy this key now — it is shown once.</p>
+        <div id="key" class="key"></div>
+        <p class="note warn">
+          Treat it like a password. Anyone with it can manage this account.
+        </p>
+        <p class="note">
+          Next: open the panel, choose “I have an account key”, and paste it in.
+        </p>
+      </div>
+
+      <p class="note">
+        No email, no password: the account key <em>is</em> the credential. Keep it safe.
+      </p>
+    </main>
+
+    <script>
+      const form = document.getElementById('form');
+      const submit = document.getElementById('submit');
+      const errorBox = document.getElementById('error');
+      const done = document.getElementById('done');
+
+      function fail(message) {
+        errorBox.textContent = message;
+        errorBox.classList.remove('hidden');
+      }
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        errorBox.classList.add('hidden');
+        submit.disabled = true;
+        submit.textContent = 'Creating…';
+
+        try {
+          const response = await fetch('/api/signup', {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json',
+              'x-aether-signup': document.getElementById('code').value.trim(),
+            },
+            body: JSON.stringify({ name: document.getElementById('name').value.trim() }),
+          });
+
+          const body = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(body.error || `Could not create the account (${response.status}).`);
+
+          document.getElementById('key').textContent = body.accountKey;
+          form.classList.add('hidden');
+          done.classList.remove('hidden');
+        } catch (error) {
+          fail(error.message || 'Could not create the account.');
+        } finally {
+          submit.disabled = false;
+          submit.textContent = 'Create account';
+        }
+      });
+    </script>
+  </body>
+</html>

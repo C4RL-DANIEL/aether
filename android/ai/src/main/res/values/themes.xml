@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <style name="Theme.Aether" parent="Theme.Material3">
-    <item name="colorPrimary">@color/primary</item>
-    <item name="colorOnPrimary">@color/on_primary</item>
-  </style>
+    <style name="Theme.Aether" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#0B0B12</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
 </resources>

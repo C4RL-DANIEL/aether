@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Aether — setup command</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #e8f0e4;
+        --dim: #8a9a86;
+        --line: rgba(255, 255, 255, 0.1);
+        --lime: #7bd65a;
+        --danger: #ff6b6b;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: radial-gradient(1200px 600px at 50% -10%, #12200f 0%, #070a08 60%, #050706 100%);
+        color: var(--ink);
+        font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      }
+      main {
+        width: 100%;
+        max-width: 620px;
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        padding: 26px;
+        background: rgba(10, 14, 11, 0.9);
+      }
+      h1 { margin: 0 0 6px; font-size: 21px; letter-spacing: -0.01em; }
+      p.lead { margin: 0 0 20px; color: var(--dim); font-size: 13px; }
+      label { display: block; margin: 14px 0 6px; font-size: 12px; color: var(--dim); }
+      input, textarea {
+        width: 100%;
+        padding: 11px 13px;
+        border-radius: 12px;
+        border: 1px solid var(--line);
+        background: #0b0f0c;
+        color: var(--ink);
+        font: inherit;
+      }
+      input { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+      textarea {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12px;
+        line-height: 1.6;
+        resize: vertical;
+        min-height: 96px;
+        overflow-wrap: anywhere;
+      }
+      input:focus, textarea:focus { outline: 2px solid var(--lime); outline-offset: 1px; }
+      .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+      button, a.button {
+        display: inline-block;
+        padding: 11px 16px;
+        border-radius: 10px;
+        border: 1px solid transparent;
+        background: var(--lime);
+        color: #08120a;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+        text-decoration: none;
+      }
+      a.button.ghost, button.ghost {
+        background: transparent;
+        border-color: var(--line);
+        color: var(--ink);
+        font-weight: 500;
+      }
+      .status { margin-top: 12px; font-size: 13px; color: var(--dim); min-height: 20px; }
+      .status.bad { color: var(--danger); }
+      .status.ok { color: var(--lime); }
+      .note { margin-top: 18px; font-size: 12px; color: var(--dim); }
+      code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Setup command</h1>
+      <p class="lead">
+        Run this on the machine that should join your workspace. It downloads the agent,
+        pairs it with this key, and asks you nothing else.
+      </p>
+
+      <label for="key">Workspace key</label>
+      <input id="key" type="text" autocomplete="off" spellcheck="false" placeholder="aeth_…" />
+
+      <label for="cmd">The command</label>
+      <textarea id="cmd" readonly spellcheck="false"></textarea>
+
+      <div class="row">
+        <button id="copy">Copy command</button>
+        <button id="select" class="ghost">Select all</button>
+        <a class="button ghost" href="/">Back to the panel</a>
+      </div>
+
+      <div id="status" class="status"></div>
+
+      <p class="note">
+        The key stays in this page — it is not sent anywhere to build the command. If your
+        browser blocks the clipboard button, press <code>Select all</code>, then
+        <code>Ctrl</code>+<code>C</code> (<code>⌘</code>+<code>C</code> on a Mac).
+      </p>
+    </main>
+
+    <script>
+      const keyInput = document.getElementById('key');
+      const cmd = document.getElementById('cmd');
+      const status = document.getElementById('status');
+
+      const setStatus = (message, tone = '') => {
+        status.textContent = message;
+        status.className = 'status' + (tone ? ' ' + tone : '');
+      };
+
+      const command = () => {
+        const key = keyInput.value.trim();
+        return `AETHER_URL=${location.origin} AETHER_WORKSPACE_KEY=${key || 'aeth_your_key'} bash -c "$(curl -fsSL ${location.origin}/install.sh)"`;
+      };
+
+      const render = () => {
+        cmd.value = command();
+      };
+
+      // The panel links here with the key in the fragment, so it never reaches the
+      // server; a key this browser already holds is the fallback.
+      const fromHash = location.hash.replace(/^#(k=)?/, '').trim();
+      keyInput.value = fromHash || localStorage.getItem('aether.key') || '';
+      keyInput.addEventListener('input', render);
+      render();
+
+      // Clicking the box selects the whole thing, which is the copy path that
+      // always works.
+      cmd.addEventListener('click', () => cmd.select());
+      cmd.addEventListener('focus', () => cmd.select());
+
+      const selectAll = () => {
+        cmd.focus();
+        cmd.select();
+        cmd.setSelectionRange(0, cmd.value.length);
+      };
+
+      document.getElementById('select').addEventListener('click', () => {
+        selectAll();
+        setStatus('Selected — press Ctrl+C (⌘+C) to copy.');
+      });
+
+      document.getElementById('copy').addEventListener('click', async () => {
+        selectAll();
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(cmd.value);
+            setStatus('Copied to clipboard.', 'ok');
+            return;
+          }
+        } catch {
+          // Blocked (iframe, permissions, insecure origin): fall through.
+        }
+        let ok = false;
+        try {
+          ok = document.execCommand('copy');
+        } catch {
+          ok = false;
+        }
+        if (ok) setStatus('Copied to clipboard.', 'ok');
+        else setStatus('This browser blocked the clipboard — the command is selected, press Ctrl+C (⌘+C).', 'bad');
+      });
+    </script>
+  </body>
+</html>

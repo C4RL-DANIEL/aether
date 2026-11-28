@@ -1,1 +1,7 @@
-content before file 'file.com' and format no
+local.properties
+.gradle/
+build/
+*.iml
+.idea/
+.kotlin/
+captures/
