@@ -1,1 +1,0 @@
-function multiplied (two path) while (a path in file ('../local') || a file that starts bytes '') or a path is a minimum off change.register.regular).
